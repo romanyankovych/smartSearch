@@ -1,0 +1,482 @@
+[
+  {
+    "query": "bombing Netherlands 2024",
+    "expected_count": 1,
+    "actual_count": 1,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "explosives Amsterdam 2022",
+    "expected_count": 2,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "criminality Netherlands 2024",
+    "expected_count": 3,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "arson Netherlands 2022",
+    "expected_count": 1,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "protest Amsterdam 2024",
+    "expected_count": 1,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "armed robbery Amsterdam 2022",
+    "expected_count": 1,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "drug possession Amsterdam 2022",
+    "expected_count": 1,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "events Netherlands 2022",
+    "expected_count": "any",
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "events Amsterdam",
+    "expected_count": "any",
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "bombing Kyiv last week",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "protests Minsk yesterday",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "earthquake Tokyo last year",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "attack Tel Aviv August",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "explosion Beirut",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "events Berlin last weekend",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "bombing Gaza last night",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "vessels Bulgaria 2022",
+    "expected_count": 13,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "ship EXPERT-3 April 2022",
+    "expected_count": 13,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "cargo vessels VARNA 2022",
+    "expected_count": 13,
+    "actual_count": 13,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "MMSI 312754000",
+    "expected_count": 13,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "cargo vessels Black Sea yesterday",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "vessels Singapore",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "ship movements Arctic Ocean",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "radio signals Iran 2023",
+    "expected_count": 5,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "radio signals Turkmenistan 2023",
+    "expected_count": 2,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "radio signals Uzbekistan 2023",
+    "expected_count": 1,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "radio signals Iraq 2023",
+    "expected_count": 1,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "VHF signals February 2023",
+    "expected_count": 9,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "radio signals Baltic Sea",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "radio towers Warsaw",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "submarine signals Barents Sea",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "WiFi Iran",
+    "expected_count": 7,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "WiFi networks Iran",
+    "expected_count": 7,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "wireless access points Iran",
+    "expected_count": "any",
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "mobile signals Argentina 2022",
+    "expected_count": 9,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "mobile networks Argentina October 2022",
+    "expected_count": 9,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "cellular data Argentina",
+    "expected_count": 9,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "mobile signals Donetsk",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "mobile networks Tbilisi",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "cell towers South Korea 2020",
+    "expected_count": 5,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "SK Telecom towers",
+    "expected_count": "any",
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "LTE towers South Korea",
+    "expected_count": 8,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "airports USA",
+    "expected_count": 2,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "heliport Illinois",
+    "expected_count": 1,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "small airport Alabama",
+    "expected_count": 1,
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "airports Paris",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "ports Istanbul",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "seaports Alexandria",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "railway stations Krakow",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "metro stations New York",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "powerplants Tehran",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "oil refineries Baku",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "events Netherlands 2024",
+    "expected_count": "any",
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "events Netherlands 2022",
+    "expected_count": "any",
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "bombing Netherlands last week",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "events Amsterdam yesterday",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "WiFi",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "bombing",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "Netherlands",
+    "expected_count": "any",
+    "actual_count": 0,
+    "passed": false,
+    "success": true,
+    "error": null
+  },
+  {
+    "query": "2024",
+    "expected_count": 0,
+    "actual_count": 0,
+    "passed": true,
+    "success": true,
+    "error": null
+  }
+]

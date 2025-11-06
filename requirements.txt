@@ -1,0 +1,6 @@
+# LLM-to-SQL Intelligence Query System Requirements
+
+# HTTP requests for Ollama API
+requests>=2.31.0
+
+
