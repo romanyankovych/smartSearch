@@ -1,0 +1,288 @@
+tables:
+  events:
+    description: "Security-related incidents (bombings, protests, crimes, fires)."
+    keywords: ["event", "incident", "bombing", "protest", "crime", "fire", "explosion"]
+    primary_key: "edID"
+    default_timestamp: "timestamp"
+    indexed_columns: ["timestamp", "countryCode", "type", "subType"]
+    columns:
+      title:
+        type: "text"
+        prompt_hint: "Short event title or headline."
+      type:
+        type: "enum"
+        allowed_values: ["bombing", "attack", "protest", "crime", "fire", "explosion", "hazard"]
+        prompt_hint: "High-level event category."
+      subType:
+        type: "text"
+      location:
+        type: "text"
+        prompt_hint: "City or country where the incident happened."
+      countryCode:
+        type: "iso3"
+        prompt_hint: "ISO3 country code (e.g., NLD for Netherlands)."
+      timestamp:
+        type: "datetime"
+      description:
+        type: "text"
+      dangerScore:
+        type: "number"
+      fatalities:
+        type: "number"
+    extraction_fields:
+      location:
+        prompt: "Extract the city or country mentioned."
+        match_columns: ["location", "countryCode", "title"]
+      event_type:
+        column: "type"
+        prompt: "Extract the specific incident type (bombing, protest, etc.)."
+        match_columns: ["type", "subType", "title"]
+      date_expression:
+        column: "timestamp"
+        prompt: "Extract any explicit time reference."
+      search_terms:
+        prompt: "Additional keywords to search within title/description."
+        match_columns: ["title", "description"]
+
+  vessels:
+    description: "AIS vessel movements (ship names, MMSI, destinations)."
+    keywords: ["vessel", "ship", "boat", "mmsi", "destination", "cargo"]
+    primary_key: "vesselID"
+    default_timestamp: "timestamp"
+    indexed_columns: ["timestamp", "mmsi", "destination", "countryCode"]
+    columns:
+      name:
+        type: "text"
+        prompt_hint: "Official vessel name."
+      mmsi:
+        type: "mmsi"
+        prompt_hint: "9-digit maritime MMSI number."
+      destination:
+        type: "text"
+        prompt_hint: "Port or destination."
+      countryCode:
+        type: "iso3"
+      callSign:
+        type: "text"
+      latitude:
+        type: "number"
+      longitude:
+        type: "number"
+      timestamp:
+        type: "datetime"
+    extraction_fields:
+      vessel_name:
+        column: "name"
+        prompt: "Extract ship name (return 'null' if none)."
+        match_columns: ["name"]
+      mmsi:
+        column: "mmsi"
+        prompt: "Extract MMSI if a 9-digit number is present."
+        match_columns: ["mmsi"]
+      destination:
+        column: "destination"
+        prompt: "Extract target port/location."
+        match_columns: ["destination"]
+      location:
+        column: "countryCode"
+        prompt: "Country or region referenced."
+        match_columns: ["destination", "countryCode"]
+      date_expression:
+        column: "timestamp"
+        prompt: "Extract explicit date range if any."
+
+  wifi:
+    description: "WiFi access point metadata (SSID/BSSID, coordinates)."
+    keywords: ["wifi", "wireless", "ssid", "bssid", "access point"]
+    primary_key: "s2CellID"
+    indexed_columns: ["countryCode", "ssID"]
+    columns:
+      ssID:
+        type: "text"
+        prompt_hint: "WiFi network name (case sensitive)."
+      bssid:
+        type: "text"
+      countryCode:
+        type: "iso3"
+      latitude:
+        type: "number"
+      longitude:
+        type: "number"
+    extraction_fields:
+      ssid:
+        column: "ssID"
+        prompt: "Extract WiFi network name."
+        match_columns: ["ssID"]
+      location:
+        column: "countryCode"
+        prompt: "Country or city to search in."
+        match_columns: ["countryCode"]
+      country_code:
+        column: "countryCode"
+        prompt: "ISO code if explicit."
+      search_terms:
+        prompt: "Extra device or vendor keywords."
+        match_columns: ["ssID", "bssid"]
+
+  radio:
+    description: "Radio frequency intercepts (frequency, band, geography)."
+    keywords: ["radio", "vhf", "frequency", "signal", "broadcast"]
+    primary_key: "edID"
+    default_timestamp: "timestamp"
+    indexed_columns: ["frequency", "countryCode", "timestamp"]
+    columns:
+      frequency:
+        type: "number"
+        prompt_hint: "Carrier frequency in Hz."
+      frequencyBand:
+        type: "text"
+      countryCode:
+        type: "iso3"
+      timestamp:
+        type: "datetime"
+      latitude:
+        type: "number"
+      longitude:
+        type: "number"
+    extraction_fields:
+      frequency:
+        column: "frequency"
+        prompt: "Extract numeric frequency."
+        match_columns: ["frequency"]
+      location:
+        column: "countryCode"
+        prompt: "Country or region name."
+        match_columns: ["countryCode"]
+      country_code:
+        column: "countryCode"
+      date_expression:
+        column: "timestamp"
+      search_terms:
+        prompt: "Additional descriptors (e.g., VHF)."
+        match_columns: ["frequencyBand"]
+
+  mobility:
+    description: "Mobile device presence (carrier, cell IDs)."
+    keywords: ["mobile", "cellular", "carrier", "telefonica", "device"]
+    primary_key: "edID"
+    default_timestamp: "timestamp"
+    indexed_columns: ["carrier", "countryCode", "timestamp"]
+    columns:
+      carrier:
+        type: "text"
+        prompt_hint: "Mobile network operator."
+      countryCode:
+        type: "iso3"
+      cityHASC:
+        type: "text"
+      timestamp:
+        type: "datetime"
+      latitude:
+        type: "number"
+      longitude:
+        type: "number"
+    extraction_fields:
+      carrier:
+        column: "carrier"
+        prompt: "Extract operator name."
+        match_columns: ["carrier"]
+      location:
+        column: "countryCode"
+        match_columns: ["countryCode", "cityHASC"]
+      country_code:
+        column: "countryCode"
+      date_expression:
+        column: "timestamp"
+      search_terms:
+        prompt: "Supplemental device keywords."
+        match_columns: ["carrier"]
+
+  celltower:
+    description: "Telecom tower infrastructure (operator, radio type)."
+    keywords: ["cell tower", "base station", "lte", "umts", "operator"]
+    primary_key: "edID"
+    default_timestamp: "timestamp"
+    indexed_columns: ["operator", "radio", "countryCode", "timestamp"]
+    columns:
+      operator:
+        type: "text"
+        prompt_hint: "Telecom operator running the tower."
+      radio:
+        type: "text"
+        prompt_hint: "Technology (LTE, UMTS)."
+      countryCode:
+        type: "iso3"
+      timestamp:
+        type: "datetime"
+      latitude:
+        type: "number"
+      longitude:
+        type: "number"
+    extraction_fields:
+      operator:
+        column: "operator"
+        prompt: "Extract telecom operator."
+        match_columns: ["operator"]
+      location:
+        column: "countryCode"
+        match_columns: ["countryCode"]
+      country_code:
+        column: "countryCode"
+      date_expression:
+        column: "timestamp"
+      search_terms:
+        prompt: "Technology keywords like LTE/UMTS."
+        match_columns: ["radio"]
+
+  location:
+    description: "Infrastructure points of interest (airports, heliports, facilities)."
+    keywords: ["airport", "heliport", "infrastructure", "facility", "port"]
+    primary_key: "locID"
+    indexed_columns: ["locType", "locName", "countryCode"]
+    columns:
+      locName:
+        type: "text"
+        prompt_hint: "Facility or site name."
+      locType:
+        type: "text"
+        prompt_hint: "High-level type (airport, port, etc.)."
+      locSubType:
+        type: "text"
+      locAddrs:
+        type: "text"
+      countryCode:
+        type: "iso3"
+      locOperator:
+        type: "text"
+      latitude:
+        type: "number"
+      longitude:
+        type: "number"
+    extraction_fields:
+      infrastructure_type:
+        column: "locType"
+        prompt: "Extract facility type (airport, heliport, etc.)."
+        match_columns: ["locType", "locSubType"]
+      location:
+        column: "countryCode"
+        match_columns: ["countryCode", "locAddrs"]
+      country_code:
+        column: "countryCode"
+      search_terms:
+        prompt: "Facility names or nicknames."
+        match_columns: ["locName", "locAddrs"]
+
+geo_aliases:
+  Netherlands: "NLD"
+  Holland: "NLD"
+  Amsterdam: "NLD"
+  Argentina: "ARG"
+  Iran: "IRN"
+  Tehran: "IRN"
+  South Korea: "KOR"
+  Korea: "KOR"
+  United States: "USA"
+  USA: "USA"
+  United Kingdom: "GBR"
+  Varna: "BGR"
+

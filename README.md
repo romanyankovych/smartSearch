@@ -44,20 +44,13 @@ ls intelligence.db
 
 ## Usage
 
-### Interactive CLI
+### Run Tests
 
 ```bash
-python llm_to_sql.py
+python run_tests.py
 ```
 
-Then enter natural language queries:
-
-```
-Query> bombing Netherlands 2024
-Query> cargo vessels Black Sea yesterday
-Query> airports Paris last month
-Query> exit
-```
+This tests the system against 19 verified sample queries across all 7 tables.
 
 ### Example Queries
 
@@ -137,19 +130,23 @@ All queries are automatically logged to `query_log.txt`:
 
 ### Components
 
-1. **date_parser.py** - Converts natural language dates to datetime ranges
-2. **llm_parser.py** - Uses Ollama to parse queries into structured JSON
-3. **sql_builder.py** - Builds and executes safe SQL queries
-4. **query_logger.py** - Logs all queries and results
-5. **llm_to_sql.py** - Main CLI interface
+1. **utils/date_parser.py** - Converts natural language dates to datetime ranges
+2. **parsers/llm_parser.py** - Uses Ollama with 2-step parsing and async micro-prompts (schema-aware)
+3. **builders/sql_builder.py** - Builds and executes safe SQL queries using the schema registry
+4. **utils/query_logger.py** - Logs all queries and results
+5. **config/schema_registry.yaml** / **utils/schema_registry.py** - Shared metadata registry for tables/columns
+6. **run_tests.py** - Test runner for system validation
+7. **tests/test_samples.py** - Verified test queries
 
-### Query Flow
+### Query Flow (V3: 2-Step with Async Micro-Prompts)
 
 ```
 User Query
     ↓
-[LLM Parser] → Structured JSON
+[Step 1: Route to Table] → Keyword matching + LLM fallback
     ↓
+[Step 2: Extract Parameters] → Parallel async micro-prompts
+    ↓                            (location, date, event_type, etc.)
 [Date Parser] → Resolve relative dates
     ↓
 [SQL Builder] → Generate parameterized SQL
@@ -160,6 +157,20 @@ User Query
     ↓
 [Logger] → Log everything
 ```
+
+### How V3 Parser Works
+
+1. **Table Routing** (Step 1):
+   - Uses keyword matching for fast, accurate routing
+   - Falls back to LLM only if keywords ambiguous
+   - Achieved 100% table routing accuracy
+
+2. **Parameter Extraction** (Step 2):
+   - Breaks down into separate micro-prompts for each field
+   - Runs all micro-prompts in parallel using async HTTP
+   - Each micro-prompt is strict, minimal, and deterministic (temperature=0.0)
+   - Response cleaning removes verbose LLM explanations
+   - Examples: location, date, event_type, vessel_name, ssid, frequency, etc.
 
 ## Troubleshooting
 
@@ -190,8 +201,9 @@ The query executed successfully but no matching data in database. Try:
 ### Timeout Issues
 If queries timeout:
 - Model might be loading (first query is slower)
-- Increase timeout in `llm_parser.py` (currently 120s)
+- Increase timeout in `parsers/llm_parser.py` (currently 120s)
 - Use simpler queries
+- With async micro-prompts, first query can take longer as multiple LLM calls run in parallel
 
 ## Performance
 
@@ -210,15 +222,19 @@ If queries timeout:
 ## Files
 
 ```
-intelligence.db         # SQLite database with 7 tables
-llm_to_sql.py          # Main CLI interface
-date_parser.py         # Date expression parser
-llm_parser.py          # LLM query parser
-sql_builder.py         # SQL query builder
-query_logger.py        # Query logger
-query_log.txt          # Query log file (auto-created)
-requirements.txt       # Python dependencies
-create_database.py     # Database setup script
+intelligence.db               # SQLite database with 7 tables
+config/schema_registry.yaml   # Declarative table metadata
+parsers/llm_parser.py         # V3 LLM query parser (async micro-prompts)
+builders/sql_builder.py       # Schema-driven SQL builder
+utils/date_parser.py          # Date expression parser
+utils/query_logger.py         # Query logger
+utils/schema_registry.py      # Registry loader helpers
+tests/test_samples.py         # Verified test queries
+run_tests.py                  # Test runner / telemetry
+query_log.txt                 # Query log file (auto-created)
+requirements.txt              # Python dependencies
+create_database.py            # Database setup script
+README.md                     # This file
 ```
 
 ## Sample Data

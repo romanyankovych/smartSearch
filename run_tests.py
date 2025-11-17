@@ -1,11 +1,12 @@
 """
-Run Tests - Test V2 parser with real database samples
+Run Tests - Test V3 parser (Async Micro-Prompts) with real database samples
 """
 
-from llm_parser_v2 import LLMQueryParserV2
-from sql_builder import SQLQueryBuilder
-from test_samples import TEST_SAMPLES, NO_DATA_QUERIES
 import time
+
+from builders.sql_builder import SQLQueryBuilder
+from parsers.llm_parser import LLMQueryParserV3
+from tests.test_samples import TEST_SAMPLES, NO_DATA_QUERIES
 
 
 def test_query(query, expected_table):
@@ -15,7 +16,7 @@ def test_query(query, expected_table):
     print(f"  Expected table: {expected_table}")
     
     try:
-        parser = LLMQueryParserV2()
+        parser = LLMQueryParserV3()
         builder = SQLQueryBuilder()
         
         # Parse
@@ -33,6 +34,8 @@ def test_query(query, expected_table):
         
         print(f"  Routed to: {parsed['primary_table']} {status}")
         print(f"  Results: {len(results)} records ({parse_time:.1f}s)")
+        print(f"  Filters: {builder.last_filters or ['<none>']}")
+        print(f"  Params: {builder.last_params or []}")
         
         return table_correct, len(results)
         
@@ -45,7 +48,7 @@ def run_all_tests():
     """Run all test samples"""
     
     print("\n" + "="*70)
-    print(" TESTING V2 PARSER - Real Database Queries")
+    print(" TESTING V3 PARSER (Async Micro-Prompts) - Real Database Queries")
     print("="*70)
     
     table_correct = 0

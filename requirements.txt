@@ -3,4 +3,9 @@
 # HTTP requests for Ollama API
 requests>=2.31.0
 
+# Async HTTP requests for parallel micro-prompts
+aiohttp>=3.9.0
+
+# YAML schema registry
+PyYAML>=6.0
 
