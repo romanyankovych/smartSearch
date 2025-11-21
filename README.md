@@ -19,7 +19,24 @@ This system converts natural language queries into SQL, executes them against a 
 
 1. **Python 3.7+**
 2. **Ollama** installed and running
-3. **llama3.2:3b** model downloaded
+3. **gemma3:4b** model downloaded (or adjust `--model` if you prefer another)
+
+## Quick Setup
+
+1. **Install dependencies**
+   - Install Python 3.7+ and Git.
+   - Install Ollama from https://ollama.com/download and make sure the service is running.
+2. **Fetch the model**
+   - `ollama pull gemma3:4b`
+   - Verify it with `ollama list`.
+3. **Clone & install**
+   - `git clone <repo>`
+   - `cd SmartSearch` and run `pip install -r requirements.txt`
+4. **Verify assets**
+   - Ensure `intelligence.db` is present (or run `python create_database.py` if you want a fresh copy).
+5. **Run it**
+   - `python -m scripts.manual_query_tester --api-url http://localhost:11434/api/generate --model gemma3:4b`
+   - Or run the regression suite with `python run_tests.py`.
 
 ### Setup Ollama
 
