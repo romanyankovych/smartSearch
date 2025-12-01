@@ -9,8 +9,9 @@ This system converts natural language queries into SQL, executes them against a 
 ## Features
 
 - **Natural Language Processing**: Parse queries like "bombing Kyiv last week"
+- **Boolean Query Logic**: Understand explicit connectors like "and/or/not" for keyword filters
 - **Multi-Table Support**: Events, vessels, locations, radio signals, WiFi, mobility, cell towers
-- **Smart Date Parsing**: Understands "yesterday", "last week", "from 1st to 10th July", etc.
+- **Smart Date Parsing**: Timezone-aware `dateparser` core understands "last quarter", "Q1 2023", "from 1st to 10th July", etc.
 - **Complete Logging**: All queries logged to `query_log.txt`
 - **Secure**: Parameterized SQL queries prevent injection attacks
 - **Local Processing**: Uses Ollama for complete data privacy
@@ -149,11 +150,14 @@ All queries are automatically logged to `query_log.txt`:
 
 1. **utils/date_parser.py** - Converts natural language dates to datetime ranges
 2. **parsers/llm_parser.py** - Uses Ollama with 2-step parsing and async micro-prompts (schema-aware)
+   - Emits keyword-focused `search_logic` trees when queries contain explicit boolean connectors.
 3. **builders/sql_builder.py** - Builds and executes safe SQL queries using the schema registry
+   - Renders keyword logic trees into nested SQL `AND`/`OR` groups with escaped LIKE patterns.
 4. **utils/query_logger.py** - Logs all queries and results
-5. **config/schema_registry.yaml** / **utils/schema_registry.py** - Shared metadata registry for tables/columns
-6. **run_tests.py** - Test runner for system validation
-7. **tests/test_samples.py** - Verified test queries
+5. **utils/date_parser.py** - Timezone-aware natural language date parser backed by `dateparser`
+6. **config/schema_registry.yaml** / **utils/schema_registry.py** - Shared metadata registry for tables/columns
+7. **run_tests.py** - Test runner for system validation
+8. **tests/test_samples.py** - Verified test queries plus unit checks for date parsing
 
 ### Query Flow (V3: 2-Step with Async Micro-Prompts)
 

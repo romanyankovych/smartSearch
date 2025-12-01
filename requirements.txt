@@ -8,5 +8,15 @@ aiohttp>=3.9.0
 
 # YAML schema registry
 PyYAML>=6.0
+
+# ClickHouse Client
 clickhouse-sqlalchemy==0.3.2
+
+# Pydentic
 pydantic_settings==2.10.1
+
+# Natural-language date parsing
+dateparser>=1.2.0
+
+# Zoneinfo data for Windows environments
+tzdata>=2023.3
