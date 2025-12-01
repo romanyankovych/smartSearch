@@ -3,6 +3,8 @@ Test Samples - Based ONLY on actual data in intelligence.db
 Comprehensive test coverage for all 7 tables with various query formulations
 """
 
+from utils.date_parser import DateParser
+
 # Database contents:
 # - Events: 10 records Netherlands (fires, bombings, crimes, protests) 2022-2024
 # - Vessels: 13 records - ship EXPERT-3 to VARNA, MMSI 312754000, April 2022
@@ -291,3 +293,21 @@ def print_summary():
 
 if __name__ == "__main__":
     print_summary()
+
+
+def _run_date_parser_smoke_tests() -> None:
+    parser = DateParser()
+    cases = [
+        ("last week", 6),
+        ("between 1st September and 5th September 2024", 4),
+        ("Q2 2023", 90),
+    ]
+    for expression, minimum_span in cases:
+        start, end = parser.parse_date_expression(expression)
+        assert start <= end, f"Start must be <= end for {expression}"
+        span_days = (end - start).days
+        assert span_days >= minimum_span, f"Unexpected span for '{expression}': {span_days} days"
+        assert start.tzinfo is not None and end.tzinfo is not None, "Dates must be timezone-aware"
+
+
+_run_date_parser_smoke_tests()

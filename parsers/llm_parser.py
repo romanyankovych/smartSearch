@@ -7,7 +7,7 @@ Step 2: Extract parameters using parallel async micro-prompts enriched with sche
 import asyncio
 import json
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import aiohttp
 import requests
@@ -38,6 +38,7 @@ class LLMQueryParserV3:
         self.timeout = timeout
         self.registry = schema_registry or get_schema_registry()
         self._table_keywords = self._build_keyword_index()
+        self._routing_overrides = self._build_routing_overrides()
     
     def parse_query(self, user_query: str) -> Dict[str, Any]:
         """
@@ -59,7 +60,7 @@ class LLMQueryParserV3:
             
             # STEP 2: Extract parameters using parallel async micro-prompts
             params = asyncio.run(self._extract_parameters_async(user_query, table))
-            params = self._post_process_params(table, params)
+            params = self._post_process_params(table, params, user_query)
             print(f"      [Step 2] Extracted params: {json.dumps(params, indent=14)}")
             
             # Combine results
@@ -87,6 +88,10 @@ class LLMQueryParserV3:
             Table name (events, vessels, wifi, radio, mobility, celltower, location)
         """
         query_lower = query.lower()
+
+        override = self._route_override(query_lower)
+        if override:
+            return override
 
         for table_name, keywords in self._table_keywords.items():
             if keywords and any(keyword in query_lower for keyword in keywords):
@@ -124,6 +129,86 @@ Respond with ONLY the table name (one word)."""
         except Exception as e:
             print(f"      Warning: Table routing failed ({e}), defaulting to 'events'")
             return 'events'
+
+    def _build_routing_overrides(self) -> Dict[str, Dict[str, Any]]:
+        return {
+            "location": {
+                "terms": {
+                    "airport",
+                    "airports",
+                    "heliport",
+                    "port",
+                    "ports",
+                    "seaport",
+                    "seaports",
+                    "refinery",
+                    "refineries",
+                    "powerplant",
+                    "powerplants",
+                    "pipeline",
+                    "pipelines",
+                    "terminal",
+                    "terminals",
+                    "railway",
+                    "railways",
+                    "station",
+                    "stations",
+                    "metro",
+                    "hubs",
+                    "hub",
+                    "chemical",
+                },
+                "min_hits": 1,
+            },
+            "vessels": {
+                "terms": {
+                    "ship",
+                    "ships",
+                    "vessel",
+                    "vessels",
+                    "mmsi",
+                    "shipwreck",
+                    "shipwrecks",
+                    "submarine",
+                    "tracking",
+                },
+                "min_hits": 1,
+            },
+            "radio": {
+                "terms": {
+                    "vhf",
+                    "uhf",
+                    "frequency",
+                    "frequencies",
+                    "radio",
+                    "interference",
+                    "signals",
+                },
+                "min_hits": 1,
+            },
+            "mobility": {
+                "terms": {
+                    "mobile",
+                    "cellular",
+                    "carrier",
+                    "coverage",
+                    "telefonica",
+                },
+                "min_hits": 1,
+            },
+        }
+
+    def _route_override(self, query_lower: str) -> Optional[str]:
+        best_table: Optional[str] = None
+        best_score = 0
+        for table, config in self._routing_overrides.items():
+            terms = config["terms"]
+            min_hits = config["min_hits"]
+            score = sum(1 for term in terms if term in query_lower)
+            if score >= min_hits and score > best_score:
+                best_table = table
+                best_score = score
+        return best_table
     
     async def _extract_parameters_async(self, query: str, table: str) -> Dict[str, Any]:
         """
@@ -163,7 +248,7 @@ Respond with ONLY the table name (one word)."""
             return ""
         return f"Table: {table}\nColumn: {column_name}\nHint: {hint}\n"
 
-    def _post_process_params(self, table: str, params: Dict[str, Any]) -> Dict[str, Any]:
+    def _post_process_params(self, table: str, params: Dict[str, Any], original_query: str) -> Dict[str, Any]:
         cleaned: Dict[str, Any] = {}
         for key, value in params.items():
             cleaned[key] = value
@@ -186,11 +271,8 @@ Respond with ONLY the table name (one word)."""
 
         cleaned["mmsi"] = self._normalize_mmsi(cleaned.get("mmsi"))
         cleaned["frequency"] = self._normalize_frequency(cleaned.get("frequency"))
-        cleaned["date_expression"] = (
-            cleaned.get("date_expression")
-            if self._looks_like_date(cleaned.get("date_expression"))
-            else "null"
-        )
+        normalized_date = self._normalize_date_expression(cleaned.get("date_expression"))
+        cleaned["date_expression"] = normalized_date
 
         if table_name == "vessels":
             cleaned["vessel_name"] = self._sanitize_token(cleaned.get("vessel_name"), max_words=3)
@@ -201,6 +283,10 @@ Respond with ONLY the table name (one word)."""
             cleaned["operator"] = self._sanitize_token(cleaned.get("operator"), max_words=3)
         if table_name in {"mobility"}:
             cleaned["carrier"] = self._sanitize_token(cleaned.get("carrier"), max_words=3)
+
+        search_logic = self._derive_search_logic(original_query or "", cleaned["search_terms"])
+        if search_logic:
+            cleaned["search_logic"] = search_logic
 
         return cleaned
 
@@ -281,6 +367,16 @@ Respond with ONLY the table name (one word)."""
             return None
         return clean
 
+    def _normalize_date_expression(self, value: Optional[str]) -> str:
+        if not value:
+            return "null"
+        cleaned = value.strip()
+        if not cleaned or cleaned.lower() == "null":
+            return "null"
+        if self._looks_like_date(cleaned) or self._contains_boolean_connector(cleaned):
+            return cleaned
+        return "null"
+
     def _normalize_mmsi(self, value: Optional[str]) -> str:
         if not value:
             return "null"
@@ -324,6 +420,133 @@ Respond with ONLY the table name (one word)."""
         if re.search(r"\b\d{1,2}(st|nd|rd|th)?\b", lowered):
             return True
         return False
+
+    def _contains_boolean_connector(self, text: str) -> bool:
+        return bool(re.search(r"\b(and|or|not)\b", text.lower()))
+
+    def _parse_boolean_value(self, value: Optional[str]) -> Optional[Dict[str, Any]]:
+        if not value or value.lower() == "null":
+            return None
+        if not self._contains_boolean_connector(value):
+            return None
+        tokens = self._tokenize_boolean_text(value)
+        return self._build_boolean_tree(tokens)
+
+    def _derive_search_logic(self, query: str, search_terms: List[str]) -> Optional[Dict[str, Any]]:
+        if not query or len(search_terms) < 2:
+            return None
+        lower_query = query.lower()
+        matches: List[Tuple[int, int, str]] = []
+        cursor = 0
+        for term in search_terms:
+            pattern = re.compile(re.escape(term.lower()))
+            match = pattern.search(lower_query, cursor)
+            if not match:
+                match = pattern.search(lower_query)
+            if not match:
+                continue
+            matches.append((match.start(), match.end(), term))
+            cursor = match.end()
+        if len(matches) < 2:
+            return None
+
+        has_explicit_connector = self._contains_boolean_connector(query)
+        matches.sort(key=lambda item: item[0])
+        expression_parts: List[str] = []
+        saw_connector = False
+
+        for idx, (start, end, term) in enumerate(matches):
+            expression_parts.append(term)
+            if idx < len(matches) - 1:
+                segment = lower_query[end:matches[idx + 1][0]]
+                if " or " in segment or " or" in segment or "or " in segment:
+                    expression_parts.append("or")
+                    saw_connector = True
+                elif " and " in segment or " and" in segment or "and " in segment:
+                    expression_parts.append("and")
+                    saw_connector = True
+                elif " not " in segment:
+                    expression_parts.append("and")
+                    saw_connector = True
+                elif "and/or" in segment or "or/and" in segment:
+                    expression_parts.append("or")
+                    saw_connector = True
+                else:
+                    if has_explicit_connector:
+                        expression_parts.append("and")
+                    else:
+                        return None
+
+        if not saw_connector and not has_explicit_connector:
+            return None
+
+        expression = " ".join(expression_parts)
+        return self._parse_boolean_value(expression)
+
+    def _tokenize_boolean_text(self, text: str) -> List[str]:
+        normalized = re.sub(r"([()])", r" \1 ", text)
+        normalized = re.sub(r"[,\|]", " ", normalized)
+        words = normalized.split()
+        tokens: List[str] = []
+        buffer: List[str] = []
+        boolean_words = {"and", "or", "not"}
+        for word in words:
+            lowered = word.lower()
+            if lowered in boolean_words or word in {"(", ")"}:
+                if buffer:
+                    tokens.append(" ".join(buffer))
+                    buffer = []
+                tokens.append(word.upper())
+            else:
+                buffer.append(word)
+        if buffer:
+            tokens.append(" ".join(buffer))
+        return tokens
+
+    def _build_boolean_tree(self, tokens: List[str]) -> Optional[Dict[str, Any]]:
+        if not tokens:
+            return None
+
+        precedence = {"NOT": 3, "AND": 2, "OR": 1}
+        output: List[Dict[str, Any]] = []
+        ops: List[str] = []
+
+        def apply_operator(op: str) -> None:
+            if op == "NOT":
+                if not output:
+                    return
+                child = output.pop()
+                output.append({"type": "not", "child": child})
+            else:
+                if len(output) < 2:
+                    return
+                right = output.pop()
+                left = output.pop()
+                output.append({"type": "group", "op": op, "children": [left, right]})
+
+        for token in tokens:
+            if not token:
+                continue
+            if token in {"AND", "OR", "NOT"}:
+                while ops and ops[-1] not in {"(", ")"} and precedence.get(ops[-1], 0) >= precedence[token]:
+                    apply_operator(ops.pop())
+                ops.append(token)
+            elif token == "(":
+                ops.append(token)
+            elif token == ")":
+                while ops and ops[-1] != "(":
+                    apply_operator(ops.pop())
+                if ops and ops[-1] == "(":
+                    ops.pop()
+            else:
+                value = token.strip()
+                if value:
+                    output.append({"type": "term", "value": value})
+
+        while ops:
+            apply_operator(ops.pop())
+
+        return output[-1] if output else None
     
     # =================================================================
     # EVENTS TABLE - Async Micro-Prompts

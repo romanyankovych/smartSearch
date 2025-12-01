@@ -15,6 +15,8 @@ from utils.schema_registry import SchemaRegistry, get_schema_registry
 class SQLQueryBuilder:
     """Build and execute SQL queries from structured data."""
 
+    LIKE_ESCAPE = "ESCAPE '\\'"
+
     def __init__(
         self,
         db_path: str = "intelligence.db",
@@ -64,8 +66,8 @@ class SQLQueryBuilder:
 
         self._apply_location_filters(table, parsed_data, filters)
         self._apply_table_specific_filters(table, parsed_data, filters)
-        self._apply_search_terms(table, parsed_data.get("search_terms"), filters)
-        self._apply_date_filter(table, parsed_data.get("date_expression"), filters)
+        self._apply_search_terms(table, parsed_data, filters)
+        self._apply_date_filter(table, parsed_data, filters)
 
         where_sql, params, filter_strings = self._merge_filters(filters, disabled_keys or set())
         query = self._select_statement_for(table, where_sql)
@@ -80,11 +82,11 @@ class SQLQueryBuilder:
         location = parsed_data.get("location")
         country_code = parsed_data.get("country_code")
 
-        if country_code and country_code.lower() != "null":
-            self._apply_exact_filter(table, ["countryCode"], country_code, filters, "country_code")
-
         if location and location.lower() != "null":
             self._apply_match_filter(table, "location", location, filters)
+
+        if country_code and country_code.lower() != "null":
+            self._apply_exact_filter(table, ["countryCode"], country_code, filters, "country_code")
 
     def _apply_table_specific_filters(
         self,
@@ -130,9 +132,16 @@ class SQLQueryBuilder:
     def _apply_search_terms(
         self,
         table: str,
-        search_terms: Any,
+        parsed_data: Dict[str, Any],
         filters: List[Tuple[str, str, List[Any]]],
     ) -> None:
+        logic = parsed_data.get("search_logic")
+        if logic:
+            clause, params = self._build_logic_clause(table, "search_terms", logic)
+            if clause:
+                filters.append(("search_logic", clause, params))
+            return
+        search_terms = parsed_data.get("search_terms")
         if not search_terms:
             return
         for term in search_terms:
@@ -141,16 +150,16 @@ class SQLQueryBuilder:
     def _apply_date_filter(
         self,
         table: str,
-        date_expression: Any,
+        parsed_data: Dict[str, Any],
         filters: List[Tuple[str, str, List[Any]]],
     ) -> None:
-        if not date_expression or date_expression.lower() == "null":
-            return
-
         timestamp_column = self.registry.default_timestamp_column(table)
         if not timestamp_column or not self._column_exists(table, timestamp_column):
             return
 
+        date_expression = parsed_data.get("date_expression")
+        if not date_expression or (isinstance(date_expression, str) and date_expression.lower() == "null"):
+            return
         try:
             start_date, end_date = self.date_parser.parse_date_expression(date_expression)
             clause = f"{timestamp_column} BETWEEN ? AND ?"
@@ -176,11 +185,9 @@ class SQLQueryBuilder:
     ) -> None:
         if not value or (isinstance(value, str) and value.lower() == "null"):
             return
-        columns = self._match_columns(table, field_key)
-        if not columns:
-            return
-        clause = "(" + " OR ".join(f"{col} LIKE ?" for col in columns) + ")"
-        filters.append((field_key, clause, [f"%{value}%"] * len(columns)))
+        clause, params = self._render_like_clause(table, field_key, value)
+        if clause:
+            filters.append((field_key, clause, params))
 
     def _apply_exact_filter(
         self,
@@ -197,6 +204,67 @@ class SQLQueryBuilder:
             return
         clause = "(" + " OR ".join(f"{col} = ?" for col in valid_columns) + ")"
         filters.append((filter_key, clause, [value] * len(valid_columns)))
+
+    def _build_logic_clause(
+        self,
+        table: str,
+        field_key: str,
+        logic_tree: Dict[str, Any],
+    ) -> Tuple[str, List[Any]]:
+        return self._render_logic_node(table, field_key, logic_tree)
+
+    def _render_logic_node(
+        self,
+        table: str,
+        field_key: str,
+        node: Dict[str, Any],
+    ) -> Tuple[str, List[Any]]:
+        if not isinstance(node, dict):
+            return "", []
+        node_type = node.get("type")
+        if node_type == "term":
+            return self._render_like_clause(table, field_key, node.get("value"))
+        if node_type == "group":
+            op = node.get("op", "AND").upper()
+            if op not in {"AND", "OR"}:
+                op = "AND"
+            clauses: List[str] = []
+            params: List[Any] = []
+            for child in node.get("children", []):
+                clause, child_params = self._render_logic_node(table, field_key, child)
+                if clause:
+                    clauses.append(f"({clause})")
+                    params.extend(child_params)
+            if not clauses:
+                return "", []
+            joiner = f" {op} "
+            return joiner.join(clauses), params
+        if node_type == "not":
+            clause, child_params = self._render_logic_node(table, field_key, node.get("child"))
+            if clause:
+                return f"NOT ({clause})", child_params
+        return "", []
+
+    def _render_like_clause(self, table: str, field_key: str, value: Any) -> Tuple[str, List[Any]]:
+        if not value or (isinstance(value, str) and value.lower() == "null"):
+            return "", []
+        columns = self._match_columns(table, field_key)
+        if not columns:
+            return "", []
+        like_value = self._like_value(value)
+        if like_value is None:
+            return "", []
+        clause = "(" + " OR ".join(f"{col} LIKE ? {self.LIKE_ESCAPE}" for col in columns) + ")"
+        return clause, [like_value] * len(columns)
+
+    def _like_value(self, raw: Any) -> Optional[str]:
+        if raw is None:
+            return None
+        text = str(raw).strip()
+        if not text or text.lower() == "null":
+            return None
+        escaped = text.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
+        return f"%{escaped}%"
 
     def _match_columns(self, table: str, field_key: str) -> List[str]:
         extraction = self.registry.extraction_prompts(table).get(field_key, {})
@@ -320,5 +388,6 @@ class SQLQueryBuilder:
             raise Exception(f"Database error: {exc}") from exc
         except Exception as exc:
             raise Exception(f"Query execution error: {exc}") from exc
+
 
 
