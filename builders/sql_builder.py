@@ -5,11 +5,86 @@ Builds and executes safe SQL queries from parsed data using schema metadata.
 
 from __future__ import annotations
 
+import os
 import sqlite3
-from typing import Any, Dict, List, Tuple, Optional
+from typing import Any, Dict, List, Tuple, Optional, Protocol, Sequence
 
+from dotenv import load_dotenv
 from utils.date_parser import DateParser
 from utils.schema_registry import SchemaRegistry, get_schema_registry
+
+
+load_dotenv()
+
+
+class DatabaseUnavailableError(RuntimeError):
+    """Raised when the configured database backend cannot be reached."""
+
+
+class DatabaseAdapter(Protocol):
+    def execute(self, query: str, params: Sequence[Any]) -> List[Dict]:
+        ...
+
+
+class SQLiteAdapter:
+    def __init__(self, db_path: str) -> None:
+        self.db_path = db_path
+
+    def execute(self, query: str, params: Sequence[Any]) -> List[Dict]:
+        try:
+            conn = sqlite3.connect(self.db_path)
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute(query, params)
+            rows = cursor.fetchall()
+            conn.close()
+            return [dict(row) for row in rows]
+        except sqlite3.Error as exc:
+            raise Exception(f"Database error: {exc}") from exc
+        except Exception as exc:
+            raise Exception(f"Query execution error: {exc}") from exc
+
+
+class ClickHouseAdapter:
+    def __init__(self) -> None:
+        # Import lazily to avoid ClickHouse deps when unused.
+        from clients.clickhouse_client import run_query
+
+        self._run_query = run_query
+
+    def execute(self, query: str, params: Sequence[Any]) -> List[Dict]:
+        rendered_query, named_params = convert_positional_params(query, params)
+        print("[DB] Using ClickHouse backend")
+        print(f"[DB] Query: {rendered_query}")
+        try:
+            data, response = self._run_query(rendered_query, named_params)
+        except Exception as exc:
+            print(f"[DB] Connection error: {exc}")
+            raise DatabaseUnavailableError(
+                "ClickHouse connection failed. Verify CH_* settings and server availability."
+            ) from None
+        if response.status != 200:
+            raise DatabaseUnavailableError(f"ClickHouse query failed: {response.message}")
+        return [dict(row._mapping) if hasattr(row, "_mapping") else dict(row) for row in data]
+
+
+def convert_positional_params(query: str, params: Sequence[Any]) -> Tuple[str, Dict[str, Any]]:
+    if not params:
+        return query, {}
+
+    parts = query.split("?")
+    if len(parts) - 1 != len(params):
+        raise ValueError("Mismatch between placeholders and parameters for ClickHouse query.")
+
+    rebuilt: List[str] = []
+    named_params: Dict[str, Any] = {}
+    for idx, part in enumerate(parts[:-1]):
+        key = f"p{idx}"
+        rebuilt.append(part)
+        rebuilt.append(f":{key}")
+        named_params[key] = params[idx]
+    rebuilt.append(parts[-1])
+    return "".join(rebuilt), named_params
 
 
 class SQLQueryBuilder:
@@ -21,12 +96,15 @@ class SQLQueryBuilder:
         self,
         db_path: str = "intelligence.db",
         schema_registry: SchemaRegistry | None = None,
+        adapter: DatabaseAdapter | None = None,
+        db_backend: str | None = None,
     ):
         self.db_path = db_path
         self.date_parser = DateParser()
         self.registry = schema_registry or get_schema_registry()
         self.last_filters: List[str] = []
         self.last_params: List[Any] = []
+        self.adapter = adapter or self._create_adapter(db_backend)
 
     def build_and_execute(self, parsed_data: Dict[str, Any]) -> Tuple[str, List[Any], List[Dict]]:
         fallback_steps = [
@@ -375,19 +453,14 @@ class SQLQueryBuilder:
         """
 
     def _execute_query(self, query: str, params: List[Any]) -> List[Dict]:
-        try:
-            conn = sqlite3.connect(self.db_path)
-            conn.row_factory = sqlite3.Row
-            cursor = conn.cursor()
-            cursor.execute(query, params)
-            rows = cursor.fetchall()
-            results = [dict(row) for row in rows]
-            conn.close()
-            return results
-        except sqlite3.Error as exc:
-            raise Exception(f"Database error: {exc}") from exc
-        except Exception as exc:
-            raise Exception(f"Query execution error: {exc}") from exc
+        return self.adapter.execute(query, params)
+
+    def _create_adapter(self, backend: str | None) -> DatabaseAdapter:
+        backend_choice = (backend or os.getenv("DB_BACKEND", "sqlite")).lower()
+        print(f"[DB] Selected backend: {backend_choice}")
+        if backend_choice == "clickhouse":
+            return ClickHouseAdapter()
+        return SQLiteAdapter(self.db_path)
 
 
 

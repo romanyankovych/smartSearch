@@ -4,7 +4,7 @@ Run Tests - Test V3 parser (Async Micro-Prompts) with real database samples
 
 import time
 
-from builders.sql_builder import SQLQueryBuilder
+from builders.sql_builder import SQLQueryBuilder, DatabaseUnavailableError
 from parsers.llm_parser import LLMQueryParserV3
 from tests.test_samples import TEST_SAMPLES, NO_DATA_QUERIES
 
@@ -39,6 +39,9 @@ def test_query(query, expected_table):
         
         return table_correct, len(results)
         
+    except DatabaseUnavailableError as e:
+        print(f"  [ERROR] {e}")
+        raise SystemExit("Database unavailable; aborting.") from None
     except Exception as e:
         print(f"  [ERROR] {e}")
         return False, 0

@@ -151,11 +151,14 @@ def get_connection_string() -> str:
             f'{connection.CH_SERVER}:{connection.CH_PORT}/{connection.CH_DATABASE_NAME}')
 
 
-engine = create_engine(get_connection_string())
+engine = create_engine(
+    get_connection_string(),
+    connect_args={"settings": {"log_tracebacks": False}},
+)
 session = make_session(engine)
 
 
-def run_query(query_text: str) -> tuple[list, CHResponse]:
+def run_query(query_text: str, params: dict | None = None) -> tuple[list, CHResponse]:
     """
     Executes a database query using the provided query text and returns the result along with a response
     object indicating the status of the operation. Handles database exceptions and ensures that the
@@ -176,7 +179,7 @@ def run_query(query_text: str) -> tuple[list, CHResponse]:
 
     try:
         with engine.connect() as conn:
-            result = conn.execute(query)
+            result = conn.execute(query, params or {})
             if result:
                 data.extend(result.fetchall())
 
