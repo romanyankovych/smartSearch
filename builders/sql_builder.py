@@ -90,8 +90,6 @@ def convert_positional_params(query: str, params: Sequence[Any]) -> Tuple[str, D
 class SQLQueryBuilder:
     """Build and execute SQL queries from structured data."""
 
-    LIKE_ESCAPE = "ESCAPE '\\'"
-
     def __init__(
         self,
         db_path: str = "intelligence.db",
@@ -332,7 +330,7 @@ class SQLQueryBuilder:
         like_value = self._like_value(value)
         if like_value is None:
             return "", []
-        clause = "(" + " OR ".join(f"{col} LIKE ? {self.LIKE_ESCAPE}" for col in columns) + ")"
+        clause = "(" + " OR ".join(f"{col} LIKE ?" for col in columns) + ")"
         return clause, [like_value] * len(columns)
 
     def _like_value(self, raw: Any) -> Optional[str]:
@@ -341,8 +339,7 @@ class SQLQueryBuilder:
         text = str(raw).strip()
         if not text or text.lower() == "null":
             return None
-        escaped = text.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
-        return f"%{escaped}%"
+        return f"%{text}%"
 
     def _match_columns(self, table: str, field_key: str) -> List[str]:
         extraction = self.registry.extraction_prompts(table).get(field_key, {})
@@ -384,11 +381,14 @@ class SQLQueryBuilder:
         return where_sql, params, filter_strings
 
     def _select_statement_for(self, table: str, where_sql: str) -> str:
+        schema = self.registry.get_table(table)
+        table_name = schema.get("tablename", table)
+        
         if table == "events":
             return f"""
                 SELECT edID, title, type, subType, location, timestamp,
                        latitude, longitude, countryCode, dangerScore, fatalities, description
-                FROM events
+                FROM {table_name}
                 WHERE {where_sql}
                 ORDER BY timestamp DESC
                 LIMIT 100
@@ -397,7 +397,7 @@ class SQLQueryBuilder:
             return f"""
                 SELECT locID, locName, locType, locSubType, locAddrs,
                        countryCode, latitude, longitude, locOperator
-                FROM location
+                FROM {table_name}
                 WHERE {where_sql}
                 LIMIT 100
             """
@@ -405,7 +405,7 @@ class SQLQueryBuilder:
             return f"""
                 SELECT vesselID, name, mmsi, callSign, destination,
                        latitude, longitude, timestamp, countryCode
-                FROM vessels
+                FROM {table_name}
                 WHERE {where_sql}
                 ORDER BY timestamp DESC
                 LIMIT 100
@@ -414,7 +414,7 @@ class SQLQueryBuilder:
             return f"""
                 SELECT edID, s2CellID, frequency, frequencyBand, countryCode,
                        latitude, longitude, timestamp
-                FROM radio
+                FROM {table_name}
                 WHERE {where_sql}
                 ORDER BY timestamp DESC
                 LIMIT 100
@@ -423,7 +423,7 @@ class SQLQueryBuilder:
             return f"""
                 SELECT edID, s2CellID, countryCode, cityHASC, carrier,
                        latitude, longitude, timestamp
-                FROM mobility
+                FROM {table_name}
                 WHERE {where_sql}
                 ORDER BY timestamp DESC
                 LIMIT 100
@@ -432,7 +432,7 @@ class SQLQueryBuilder:
             return f"""
                 SELECT edID, s2CellID, radio, operator, countryCode,
                        latitude, longitude, timestamp
-                FROM celltower
+                FROM {table_name}
                 WHERE {where_sql}
                 ORDER BY timestamp DESC
                 LIMIT 100
@@ -441,13 +441,13 @@ class SQLQueryBuilder:
             return f"""
                 SELECT s2CellID, ssID, bssid, countryCode,
                        latitude, longitude
-                FROM wifi
+                FROM {table_name}
                 WHERE {where_sql}
                 LIMIT 100
             """
         return f"""
             SELECT *
-            FROM {table}
+            FROM {table_name}
             WHERE {where_sql}
             LIMIT 100
         """

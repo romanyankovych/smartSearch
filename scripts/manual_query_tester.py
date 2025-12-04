@@ -74,6 +74,7 @@ def execute_with_logging(builder: SQLQueryBuilder, parsed: Dict[str, Any]) -> Di
         )
         last_sql, last_params, last_results = sql, params, results
         print(f"\n  [EXEC {step}] disabled={sorted(disabled) or '[]'} rows={len(results)} time={duration:.2f}s")
+        print(f"    SQL: {sql.strip()}")
         if filters:
             print("    filters:")
             for clause in filters:

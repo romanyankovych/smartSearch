@@ -34,6 +34,7 @@ def test_query(query, expected_table):
         
         print(f"  Routed to: {parsed['primary_table']} {status}")
         print(f"  Results: {len(results)} records ({parse_time:.1f}s)")
+        print(f"  SQL: {sql.strip()}")
         print(f"  Filters: {builder.last_filters or ['<none>']}")
         print(f"  Params: {builder.last_params or []}")
         

@@ -1,5 +1,6 @@
 tables:
   events:
+    tablename: "events"
     description: "Security-related incidents (bombings, protests, crimes, fires)."
     keywords: ["event", "incident", "bombing", "protest", "crime", "fire", "explosion"]
     primary_key: "edID"
@@ -45,6 +46,7 @@ tables:
         match_columns: ["title", "description"]
 
   vessels:
+    tablename: "vessels"
     description: "AIS vessel movements (ship names, MMSI, destinations)."
     keywords: ["vessel", "ship", "boat", "mmsi", "destination", "cargo"]
     primary_key: "vesselID"
@@ -92,6 +94,7 @@ tables:
         prompt: "Extract explicit date range if any."
 
   wifi:
+    tablename: "wifi"
     description: "WiFi access point metadata (SSID/BSSID, coordinates)."
     keywords: ["wifi", "wireless", "ssid", "bssid", "access point"]
     primary_key: "s2CellID"
@@ -125,6 +128,7 @@ tables:
         match_columns: ["ssID", "bssid"]
 
   radio:
+    tablename: "radio"
     description: "Radio frequency intercepts (frequency, band, geography)."
     keywords: ["radio", "vhf", "frequency", "signal", "broadcast"]
     primary_key: "edID"
@@ -162,6 +166,7 @@ tables:
         match_columns: ["frequencyBand"]
 
   mobility:
+    tablename: "mobility"
     description: "Mobile device presence (carrier, cell IDs)."
     keywords: ["mobile", "cellular", "carrier", "telefonica", "device"]
     primary_key: "edID"
@@ -198,6 +203,7 @@ tables:
         match_columns: ["carrier"]
 
   celltower:
+    tablename: "celltower"
     description: "Telecom tower infrastructure (operator, radio type)."
     keywords: ["cell tower", "base station", "lte", "umts", "operator"]
     primary_key: "edID"
@@ -235,6 +241,7 @@ tables:
         match_columns: ["radio"]
 
   location:
+    tablename: "location"
     description: "Infrastructure points of interest (airports, heliports, facilities)."
     keywords: ["airport", "heliport", "infrastructure", "facility", "port"]
     primary_key: "locID"
