@@ -15,7 +15,7 @@ Base = declarative_base()
 
 
 class Event(Base):
-    __tablename__ = "event"
+    __tablename__ = "emdyn.event"
     edID = Column(UUID, primary_key=True, index=True)
     title = Column(String, nullable=True)
     type = Column(String, nullable=True)
@@ -38,7 +38,7 @@ class Event(Base):
 
 
 class Radio(Base):
-    __tablename__ = "radio_signals"
+    __tablename__ = "emdyn.radio_signals"
     edID = Column(UUID, primary_key=True, index=True)
     s2CellID = Column(Integer, nullable=False)
     longitude = Column(Float, nullable=False)
@@ -52,7 +52,7 @@ class Radio(Base):
 
 
 class Mobility(Base):
-    __tablename__ = "signals_v6"
+    __tablename__ = "emdyn.signals_v6"
     edID = Column(UUID, primary_key=True, index=True)
     s2CellID = Column(Integer, nullable=False)
     sdID = Column(UUID, nullable=False)
@@ -70,7 +70,7 @@ class Mobility(Base):
 
 
 class Vessel(Base):
-    __tablename__ = "vessel_signals_v3_2"
+    __tablename__ = "emdyn.vessel_signals_v3_2"
     edID = Column(UUID, primary_key=True, index=True)
     mmsi = Column(String, nullable=False)
     imo = Column(String, nullable=False)
@@ -92,7 +92,7 @@ class Vessel(Base):
 
 
 class Polygon(Base):
-    __tablename__ = "polygon_location"
+    __tablename__ = "emdyn.polygon_location"
     edID = Column(UUID, primary_key=True, index=True)
     locID = Column(UUID, nullable=False)
     slocID = Column(String, nullable=True)
@@ -114,7 +114,7 @@ class Polygon(Base):
 
 
 class CellTower(Base):
-    __tablename__ = "cell_towers_signals_v2"
+    __tablename__ = "emdyn.cell_towers_signals_v2"
     edID = Column(UUID, primary_key=True, index=True)
     tedID = Column(UUID, nullable=False)
     s2CellID = Column(Integer, nullable=False)
